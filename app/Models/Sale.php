@@ -438,7 +438,7 @@ class Sale extends Model
             DB::raw('SUM(sales.total) as total_ventas')
         )
             ->join('products', 'sales.product_id', '=', 'products.id')
-            ->whereIn('products.description', ['1', '2', '3'])
+            ->whereIn('products.description', ['1', '2', '3', '4'])
             ->where('sales.created_at', '>=', $ultimasSemanas[5]['fecha_inicio'] ?? Carbon::now()->subWeeks(6))
             ->groupBy('week_start', 'products.description')
             ->orderBy('week_start', 'DESC')
@@ -468,8 +468,9 @@ class Sale extends Model
             $parciales = $datosPorSemana[$semanaKey]['Ventas Parciales'] ?? 0;
             $garrafones = $datosPorSemana[$semanaKey]['Garrafones'] ?? 0;
             $hielo = $datosPorSemana[$semanaKey]['Hielo'] ?? 0;
+            $moto = $datosPorSemana[$semanaKey]['Moto'] ?? 0;
 
-            $ventasNetasPorSemana[$semanaKey] = $parciales - ($garrafones + $hielo);
+            $ventasNetasPorSemana[$semanaKey] = $parciales - ($garrafones + $hielo + $moto);
         }
 
         // Preparar array para la vista
@@ -520,6 +521,7 @@ class Sale extends Model
             '1' => 'Ventas Parciales',
             '2' => 'Garrafones',
             '3' => 'Hielo',
+            '4' => 'Moto',
             default => 'Otros'
         };
     }

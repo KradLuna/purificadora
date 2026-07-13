@@ -142,7 +142,241 @@ class Record extends Model
             ->value('value'); //obtiene el valor de la columna value del primer registro que cumpla con las condiciones,
     }
 
-    protected static function rules(String $actual_action, User $user): String
+
+    protected static function rulesUnified(String $actual_action, User $user): String
+    {
+        /*array{
+        0: 'Inicio de turno', 
+        1: 'Corte de caja', 
+        2: 'Purga', 
+        3: 'Fin de turno', 
+        4: 'Cloro', 
+        5: 'PH'
+        }*/
+        $requiredName = RecordType::find($actual_action)->name;
+
+        // Buscar ultimo registro del día actual
+        $lastStart = Record::join('record_types', 'records.record_type_id', '=', 'record_types.id')
+            ->where('records.user_id', $user->id)
+            ->whereDate('records.created_at', today())
+            ->where('record_types.name', RecordType::TYPES[0]) // Inicio de turno
+            ->latest('records.created_at')
+            ->first();
+
+        $hasOpenTurn = false;
+        if ($lastStart) {
+            $hasEnd = Record::join('record_types', 'records.record_type_id', '=', 'record_types.id')
+                ->where('records.user_id', $user->id)
+                ->where('records.created_at', '>', $lastStart->created_at)
+                ->where('record_types.name', RecordType::TYPES[3]) // Fin de turno
+                ->exists();
+            $hasOpenTurn = !$hasEnd;
+        }
+
+        if ($requiredName == RecordType::TYPES[0] && $hasOpenTurn) {
+            return "Ya existe un turno iniciado.";
+        }
+
+        $currentTurnRecords = collect();
+
+        if ($lastStart) {
+            $currentTurnRecords = Record::join('record_types', 'records.record_type_id', '=', 'record_types.id')
+                ->where('records.user_id', $user->id)
+                ->where('records.created_at', '>=', $lastStart->created_at)
+                ->whereDate('records.created_at', today())
+                ->selectRaw('record_types.name, COUNT(*) as total')
+                ->groupBy('record_types.name')
+                ->pluck('total', 'record_types.name');
+        }
+
+        if (!in_array($requiredName, [
+            RecordType::TYPES[0], //inicio
+            RecordType::TYPES[3] //fin
+        ])) {
+            if (($currentTurnRecords[$requiredName] ?? 0) >= 2) {
+                return "El registro $requiredName ya alcanzó el máximo permitido.";
+            }
+        }
+
+        /**
+         * Si el requisito es ['A','B'] → ambos deben existir.
+         * Si el requisito es [['A','B']] → basta con que exista uno.
+         */
+        $requirements = [
+            RecordType::TYPES[1] => [RecordType::TYPES[0]],
+            RecordType::TYPES[2] => [RecordType::TYPES[0]],
+            RecordType::TYPES[3] => [RecordType::TYPES[0], RecordType::TYPES[6], RecordType::TYPES[7]], //necesarios para cerrar turno
+            RecordType::TYPES[4] => [RecordType::TYPES[0]],
+            RecordType::TYPES[5] => [RecordType::TYPES[0]],
+            RecordType::TYPES[6] => [RecordType::TYPES[0]],
+            RecordType::TYPES[7] => [RecordType::TYPES[0]],
+        ];
+        if (isset($requirements[$requiredName])) {
+            foreach ($requirements[$requiredName] as $requiredType) {
+
+                if (is_array($requiredType)) {
+                    // OR → al menos uno debe existir
+                    $ok = false;
+
+                    foreach ($requiredType as $type) {
+                        if (($currentTurnRecords[$type] ?? 0) > 0) {
+                            $ok = true;
+                            break;
+                        }
+                    }
+
+                    if (!$ok) {
+                        return "Debes realizar primero uno de: " . implode(" o ", $requiredType);
+                    }
+                } else {
+                    // AND → debe existir
+                    if (($currentTurnRecords[$requiredType] ?? 0) == 0) {
+                        return "Debes realizar primero: $requiredType";
+                    }
+                }
+            }
+        }
+
+        return "ok";
+    }
+
+    public static function rules(String $actual_action, User $user): String
+    {
+        $requiredName = RecordType::find($actual_action)->name;
+        dump($requiredName);
+        $lastStart = self::getLastStart($user); //obtenemos el ultimo inicio de turno de hoy
+        dump($lastStart);
+        if ($requiredName == RecordType::TYPES[0] && self::hasOpenTurn($user, $lastStart)) {
+            return "Ya existe un turno iniciado.";
+        }
+        $currentTurnRecords = self::getCurrentTurnRecords($user, $lastStart);
+        //dd($currentTurnRecords);
+        $message = self::validateMaxRecords($requiredName, $currentTurnRecords);
+        if ($message !== null) {
+            return $message;
+        }
+
+        $message = self::validateRequirements($requiredName, $currentTurnRecords);
+        if ($message !== null) {
+            return $message;
+        }
+
+        return "ok";
+    }
+
+    private static function getLastStart(User $user)
+    {
+        return Record::join('record_types', 'records.record_type_id', '=', 'record_types.id')
+            ->where('records.user_id', $user->id)
+            ->whereDate('records.created_at', today())
+            ->whereNull('records.deleted_at')
+            ->where('record_types.name', RecordType::TYPES[0])
+            ->latest('records.created_at')
+            ->select('records.*')
+            ->first();
+    }
+
+    private static function hasOpenTurn(User $user, $lastStart): bool
+    {
+        if (!$lastStart) {
+            return false;
+        }
+
+        $hasEnd = Record::join('record_types', 'records.record_type_id', '=', 'record_types.id')
+            ->where('records.user_id', $user->id)
+            ->whereDate('records.created_at', today())
+            ->whereNull('records.deleted_at')
+            ->where('records.created_at', '>', $lastStart->created_at)
+            ->where('record_types.name', RecordType::TYPES[3])
+            ->exists();
+
+        return !$hasEnd;
+    }
+
+    private static function getCurrentTurnRecords(User $user, $lastStart)
+    {
+        dump($lastStart);
+        if (!$lastStart) {
+            return collect();
+        }
+
+        return Record::join('record_types', 'records.record_type_id', '=', 'record_types.id')
+            ->where('records.user_id', $user->id)
+            ->whereDate('records.created_at', today())
+            ->whereNull('records.deleted_at')
+            ->where('records.created_at', '>=', $lastStart->created_at)
+            ->selectRaw('record_types.name, COUNT(*) as total')
+            ->groupBy('record_types.name')
+            ->pluck('total', 'record_types.name');
+    }
+
+
+    private static function validateMaxRecords(string $requiredName, $records): ?string
+    {
+        if (in_array($requiredName, [
+            RecordType::TYPES[0],
+            RecordType::TYPES[3]
+        ])) {
+            return null;
+        }
+
+        if (($records[$requiredName] ?? 0) >= 2) {
+            return "El registro $requiredName ya alcanzó el máximo permitido.";
+        }
+
+        return null;
+    }
+
+    private static function validateRequirements(string $requiredName, $records): ?string
+    {
+        $requirements = [
+            RecordType::TYPES[1] => [RecordType::TYPES[0]],
+            RecordType::TYPES[2] => [RecordType::TYPES[0]],
+            RecordType::TYPES[3] => [
+                RecordType::TYPES[0],
+                RecordType::TYPES[6],
+                RecordType::TYPES[7]
+            ],
+            RecordType::TYPES[4] => [RecordType::TYPES[0]],
+            RecordType::TYPES[5] => [RecordType::TYPES[0]],
+            RecordType::TYPES[6] => [RecordType::TYPES[0]],
+            RecordType::TYPES[7] => [RecordType::TYPES[0]],
+        ];
+
+        if (!isset($requirements[$requiredName])) {
+            return null;
+        }
+
+        foreach ($requirements[$requiredName] as $requiredType) {
+
+            if (is_array($requiredType)) {
+
+                $ok = false;
+
+                foreach ($requiredType as $type) {
+                    if (($records[$type] ?? 0) > 0) {
+                        $ok = true;
+                        break;
+                    }
+                }
+
+                if (!$ok) {
+                    return "Debes realizar primero uno de: " . implode(" o ", $requiredType);
+                }
+            } else {
+
+                if (($records[$requiredType] ?? 0) == 0) {
+                    return "Debes realizar primero: $requiredType";
+                }
+            }
+        }
+
+        return null;
+    }
+    /**
+     * deprecated, solo sirve para 1 registro y si son 2 aun marca detalles
+     */
+    protected static function rulesDEPRECATED(String $actual_action, User $user): String
     {
         /*array{
         0: 'Inicio de turno', 
@@ -157,11 +391,15 @@ class Record extends Model
         $todayRecords = Record::join('record_types', 'records.record_type_id', '=', 'record_types.id')
             ->where('records.user_id', $user->id)
             ->whereDate('records.created_at', today())
-            ->pluck('record_types.name')
-            ->toArray();
+            ->selectRaw('record_types.name, COUNT(*) as total')
+            ->groupBy('record_types.name')
+            ->pluck('total', 'record_types.name');
 
-        if (in_array($requiredName, $todayRecords)) {
-            return "El registro $requiredName ya se realizó el día de hoy.";
+        /**
+         * ahora permite contabilizar 2 registros
+         */
+        if (($todayRecords[$requiredName] ?? 0) >= 2) {
+            return "El registro $requiredName ya alcanzó el máximo de 2 registros el día de hoy.";
         }
         /**
          * Si el requisito es ['A','B'] → ambos deben existir.
@@ -178,26 +416,30 @@ class Record extends Model
         ];
         if (isset($requirements[$requiredName])) {
             foreach ($requirements[$requiredName] as $requiredType) {
+
                 if (is_array($requiredType)) {
-                    // OR → al menos uno debe estar
+                    // OR → al menos uno debe existir
                     $ok = false;
+
                     foreach ($requiredType as $type) {
-                        if (in_array($type, $todayRecords)) {
+                        if (($todayRecords[$type] ?? 0) > 0) {
                             $ok = true;
                             break;
                         }
                     }
+
                     if (!$ok) {
                         return "Debes realizar primero uno de: " . implode(" o ", $requiredType);
                     }
                 } else {
-                    // AND → debe estar sí o sí
-                    if (!in_array($requiredType, $todayRecords)) {
+                    // AND → debe existir
+                    if (($todayRecords[$requiredType] ?? 0) == 0) {
                         return "Debes realizar primero: $requiredType";
                     }
                 }
             }
         }
+
         return "ok";
     }
     /**

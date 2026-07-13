@@ -253,7 +253,7 @@
 
                                 {{-- Garrafones (Grupo 2) --}}
                                 <tr style="background-color: #d1ecf1;">
-                                    <td class="fw-bold text-info">
+                                    <td class="fw-bold text-success">
                                         <i class="fas fa-fill-drip me-1"></i> Garrafones
                                     </td>
                                     @php $totalGarrafones = 0; @endphp
@@ -264,13 +264,13 @@
                                         @endphp
                                         <td class="text-end">${{ number_format($monto, 2) }}</td>
                                     @endforeach
-                                    <td class="text-end fw-bold bg-info bg-opacity-10">
+                                    <td class="text-end fw-bold bg-success bg-opacity-10">
                                         ${{ number_format($totalGarrafones, 2) }}</td>
                                 </tr>
 
                                 {{-- Hielo (Grupo 3) --}}
                                 <tr style="background-color: #d4edda;">
-                                    <td class="fw-bold text-success">
+                                    <td class="fw-bold text-info">
                                         <i class="fas fa-ice-cream me-1"></i> Hielo
                                     </td>
                                     @php $totalHielo = 0; @endphp
@@ -281,8 +281,25 @@
                                         @endphp
                                         <td class="text-end">${{ number_format($monto, 2) }}</td>
                                     @endforeach
-                                    <td class="text-end fw-bold bg-success bg-opacity-10">
+                                    <td class="text-end fw-bold bg-info bg-opacity-10">
                                         ${{ number_format($totalHielo, 2) }}</td>
+                                </tr>
+
+                                {{-- Hielo (Grupo 3) --}}
+                                <tr style="background-color: #e8edd4;">
+                                    <td class="fw-bold text-danger">
+                                        <i class="fa fa-motorcycle"></i> Moto
+                                    </td>
+                                    @php $totalMoto = 0; @endphp
+                                    @foreach ($semanasFormateadas as $semana)
+                                        @php
+                                            $monto = $datosPorSemana[$semana['key']]['Moto'] ?? 0;
+                                            $totalMoto += $monto;
+                                        @endphp
+                                        <td class="text-end">${{ number_format($monto, 2) }}</td>
+                                    @endforeach
+                                    <td class="text-end fw-bold bg-danger bg-opacity-10">
+                                        ${{ number_format($totalMoto, 2) }}</td>
                                 </tr>
 
                                 {{-- Ventas Netas
