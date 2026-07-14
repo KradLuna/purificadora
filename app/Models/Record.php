@@ -243,9 +243,9 @@ class Record extends Model
     public static function rules(String $actual_action, User $user): String
     {
         $requiredName = RecordType::find($actual_action)->name;
-        dump($requiredName);
+        //dump($requiredName);
         $lastStart = self::getLastStart($user); //obtenemos el ultimo inicio de turno de hoy
-        dump($lastStart);
+        //dump($lastStart);
         if ($requiredName == RecordType::TYPES[0] && self::hasOpenTurn($user, $lastStart)) {
             return "Ya existe un turno iniciado.";
         }
@@ -264,7 +264,7 @@ class Record extends Model
         return "ok";
     }
 
-    private static function getLastStart(User $user)
+    public static function getLastStart(User $user)
     {
         return Record::join('record_types', 'records.record_type_id', '=', 'record_types.id')
             ->where('records.user_id', $user->id)
@@ -295,7 +295,7 @@ class Record extends Model
 
     private static function getCurrentTurnRecords(User $user, $lastStart)
     {
-        dump($lastStart);
+        //dump($lastStart);
         if (!$lastStart) {
             return collect();
         }

@@ -108,6 +108,44 @@ class User extends Authenticatable
      */
     public function canDoASale(String &$errorMsg): bool
     {
+        $lastStart = $this->getCurrentShiftStart();
+
+        if (!$lastStart) {
+            $errorMsg = "Debes iniciar turno antes de realizar una venta.";
+            return false;
+        }
+
+        $endWorkShift = $this->records()
+            ->where('created_at', '>', $lastStart->created_at)
+            ->whereHas(
+                'record_type',
+                fn($q) => $q->where('name', RecordType::TYPES[3]) // Fin
+            )
+            ->exists();
+
+        if ($endWorkShift) {
+            $errorMsg = "El turno actual ya fue cerrado, inicia un nuevo turno para realizar ventas.";
+            return false;
+        }
+
+        $cashOut = $this->records()
+            ->where('created_at', '>=', $lastStart->created_at)
+            ->whereHas(
+                'record_type',
+                fn($q) => $q->where('name', RecordType::TYPES[1]) // Corte
+            )
+            ->exists();
+
+        if (!$cashOut) {
+            $type = RecordType::TYPES[1];
+            $errorMsg = "Debes registrar el $type antes de realizar una venta.";
+            return false;
+        }
+        return true;
+    }
+
+    public function canDoASaleDEPRECATED(String &$errorMsg): bool
+    {
         $endWorkShift = $this->records()
             ->whereDate('created_at', today())
             ->whereHas(
@@ -138,16 +176,33 @@ class User extends Authenticatable
     }
 
     /**
+     * obtenemos el ultimo inicio de dia del usuario
+     * y retorna un registro
+     */
+    public function getCurrentShiftStart(): ?Record
+    {
+        return $this->records()
+            ->whereDate('created_at', today())
+            ->whereHas(
+                'record_type',
+                fn($q) => $q->where('name', RecordType::TYPES[0])
+            )
+            ->latest('created_at')
+            ->first();
+    }
+
+
+    /**
      * obtiene el valor del ultimo registro de inicio de turno
      */
-    protected function getLastShiftStartValue(): float
+    protected function getLastShiftStartValueDEPRECATED(): float
     {
         return $this->records()
             ->whereHas('record_type', function ($q) {
                 $q->where('name', RecordType::TYPES[0]); //inicio de turno
             })
             ->whereDate('created_at', today())
-            ->latest()
+            ->latest('created_at')
             ->first()?->value ?? 0;
     }
 
@@ -157,12 +212,18 @@ class User extends Authenticatable
      */
     public function getCurrentLitersCounter(): float
     {
-        $sales_liters = $this->sales()
-            ->join('products', 'products.id', '=', 'sales.product_id')
-            ->whereDate('sales.created_at', today())
-            ->sum(DB::raw('products.liters * sales.amount'));
+        $lastStart = $this->getCurrentShiftStart();
 
-        return ($this->getLastShiftStartValue() + $sales_liters) % 9999;
+        $salesLiters = 0;
+
+        if ($lastStart) {
+            $salesLiters = $this->sales()
+                ->join('products', 'products.id', '=', 'sales.product_id')
+                ->where('sales.created_at', '>=', $lastStart->created_at)
+                ->sum(DB::raw('products.liters * sales.amount'));
+        }
+
+        return ($lastStart->value + $salesLiters) % 9999;
     }
 
     /**
@@ -171,9 +232,11 @@ class User extends Authenticatable
      */
     public function getCurrentTotalSales(): float
     {
+        $lastStart = $this->getCurrentShiftStart();
+
         return $this->sales()
             ->join('products', 'products.id', '=', 'sales.product_id')
-            ->whereDate('sales.created_at', today())
+            ->where('sales.created_at', '>=', $lastStart->created_at)
             ->sum(DB::raw('products.price * sales.amount'));
     }
 
@@ -182,8 +245,10 @@ class User extends Authenticatable
      */
     public function getCurrentSales(bool $inArray)
     {
+        $lastStart = Record::getLastStart($this);
+
         if ($inArray) {
-            return $this->sales()->whereDate('created_at', today())->latest()->get();
+            return $this->sales()->whereDate('created_at', $lastStart->created_at)->latest()->get();
         }
         return $this->sales()->with('product')->whereDate('created_at', today())->latest(); //lo retorna como builder para los datas
     }
