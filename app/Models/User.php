@@ -214,14 +214,14 @@ class User extends Authenticatable
     {
         $lastStart = $this->getCurrentShiftStart();
 
-        $salesLiters = 0;
-
-        if ($lastStart) {
-            $salesLiters = $this->sales()
-                ->join('products', 'products.id', '=', 'sales.product_id')
-                ->where('sales.created_at', '>=', $lastStart->created_at)
-                ->sum(DB::raw('products.liters * sales.amount'));
+        if (!$lastStart) {
+            return 0;
         }
+        $salesLiters = 0;
+        $salesLiters = $this->sales()
+            ->join('products', 'products.id', '=', 'sales.product_id')
+            ->where('sales.created_at', '>=', $lastStart->created_at)
+            ->sum(DB::raw('products.liters * sales.amount'));
 
         return ($lastStart->value + $salesLiters) % 9999;
     }
@@ -234,6 +234,10 @@ class User extends Authenticatable
     {
         $lastStart = $this->getCurrentShiftStart();
 
+        if (!$lastStart) {
+            return 0;
+        }
+
         return $this->sales()
             ->join('products', 'products.id', '=', 'sales.product_id')
             ->where('sales.created_at', '>=', $lastStart->created_at)
@@ -245,12 +249,21 @@ class User extends Authenticatable
      */
     public function getCurrentSales(bool $inArray)
     {
-        $lastStart = Record::getLastStart($this);
+        $lastStart = $this->getCurrentShiftStart();
 
-        if ($inArray) {
-            return $this->sales()->whereDate('created_at', $lastStart->created_at)->latest()->get();
+        if (!$lastStart) { //no ha iniciado turno, no mostraremos nada
+            return $inArray
+                ? collect()                      // Collection vacía
+                : $this->sales()->whereRaw('1 = 0'); // Builder que nunca devolverá registros
         }
-        return $this->sales()->with('product')->whereDate('created_at', today())->latest(); //lo retorna como builder para los datas
+
+        $query = $this->sales()
+            ->where('created_at', '>=', $lastStart->created_at)
+            ->latest();
+
+        return $inArray
+            ? $query->get()
+            : $query->with('product');
     }
 
     /**
