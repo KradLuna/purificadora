@@ -150,19 +150,15 @@ class Product extends Model
     /**
      * aumentamos el stock con algunas ventas
      * ya que estos activan diferentes stocks para poder llevar un control
+     * 
+     * debemos controlar los proudctos que se incrementan solos
+     * y los que no, ya que van ligados nuestro punto de separacion
+     * es el stock, null
      */
     public function increaseStock(int $amount): void
     {
         if (is_null($this->stock)) {
             switch ($this->id) {
-                case 20: //Bolsa hielo 3kg | cupon 20-abr-26 | [M] Venta Hielo 3kg
-                    Product::whereIn('id', [25, 28, 31])->increment('stock', $amount);
-                    //logger("Se aumentó el producto: " . json_encode($this) . ", en: " . $amount);
-                    break;
-                case 21: //Bolsa hielo 5kg | [M] Venta Hielo 5kg
-                    Product::whereIn('id', [27, 32])->increment('stock', $amount);
-                    // logger("Se aumentó el producto: " . json_encode($this) . ", en: " . $amount);
-                    break;
                 case 22: //Compra de Garrafón 11L
                     Product::whereIn('id', [7, 13])->increment('stock', $amount);
                     // logger("Se aumentó el producto: " . json_encode($this) . ", en: " . $amount);
@@ -173,6 +169,19 @@ class Product extends Model
                     break;
                 case 29: //[M] Llenado Garrafon 20L
                     Product::whereIn('id', [30, 33])->increment('stock', $amount);
+                    // logger("Se aumentó el producto: " . json_encode($this) . ", en: " . $amount);
+                    break;
+                default:
+                    break;
+            }
+        } else {
+            switch ($this->id) {
+                case 20: //Bolsa hielo 3kg | cupon 20-abr-26 | [M] Venta Hielo 3kg
+                    Product::whereIn('id', [25, 28, 31])->increment('stock', $amount);
+                    logger("Se aumentó el producto: " . json_encode($this) . ", en: " . $amount);
+                    break;
+                case 21: //Bolsa hielo 5kg | [M] Venta Hielo 5kg
+                    Product::whereIn('id', [27, 32])->increment('stock', $amount);
                     // logger("Se aumentó el producto: " . json_encode($this) . ", en: " . $amount);
                     break;
                 default:

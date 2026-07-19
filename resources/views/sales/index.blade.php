@@ -181,6 +181,18 @@
                                     'No se pudo registrar la venta';
                                 Swal.fire('Error', errorMessage, 'error');
                             }
+                            // error: function(xhr) { //sirve para poder ver dds de 'sale'
+                            //     console.log(xhr);
+                            //     console.log("Status:", xhr.status);
+                            //     console.log("Response:", xhr.responseText);
+                            //     console.log("JSON:", xhr.responseJSON);
+
+                            //     Swal.fire(
+                            //         'Error',
+                            //         xhr.responseJSON?.message ?? xhr.responseText,
+                            //         'error'
+                            //     );
+                            // }
                         });
                     }
                 });
