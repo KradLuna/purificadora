@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\EmployeesSaleController;
 use App\Http\Controllers\HistoricSaleController;
+use App\Http\Controllers\LogController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RecordController;
 use App\Http\Controllers\SaleController;
@@ -56,6 +57,8 @@ Route::middleware(['auth', 'role:' . User::ROLES[0]])->group(function () { //son
         ->parameters(['historic-sales' => 'sale']); // con esto hacemos que espere el modelo de sale y no de historic
     Route::delete('records/{record}', [RecordController::class, 'destroy'])->name('records.destroy');
     Route::get('sales/summary', [SaleController::class, 'summary'])->name('sales.summary');
+    Route::get('logs', [LogController::class, 'index'])->name('logs.index');
+    Route::get('logs/{date}', [LogController::class, 'show'])->name('logs.show');
 });
 /**
  * EMPLEADOS Y ADMINS

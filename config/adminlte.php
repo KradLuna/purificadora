@@ -377,6 +377,12 @@ return [
             'icon' => 'fas fa-water',
             'can' => 'manage_products'
         ],
+        [
+            'text' => 'Logs',
+            'url' => 'logs',
+            'icon' => 'fas fa-file-alt',
+            'can' => 'manage_products'
+        ],
         ['header' => 'TRABAJO', 'classes' => 'text-info text-bold', 'can' => 'manage_employees'],
         [
             'text' => 'Registros',

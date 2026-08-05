@@ -1,5 +1,7 @@
 @extends('adminlte::page')
-
+@php
+    $user = auth()->user();
+@endphp
 @section('title', 'Registrar Venta')
 
 @section('content_header')
@@ -35,7 +37,7 @@
                             @endif
                         </p>
                         <small class="text-muted">Presiona para vender</small>
-                        @if (isset($product->stock))
+                        @if (isset($product->stock) && $user->isAdmin)
                             <br>
                             <small class="text-muted">Existencias ({{ $product->stock }})</small>
                         @endif

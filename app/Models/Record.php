@@ -74,20 +74,22 @@ class Record extends Model
                     $max_counter = $counter + $allowed_range;
                     $min_counter = $counter - $allowed_range;
                     if (abs($record->value - $counter) > $allowed_range) {
-                        logger("El empleado quiere cerrar turno con: $record->value, pero no entra en el rango de [$min_counter y $max_counter].");
+                        logger("El empleado: $user->full_name, quiere cerrar turno con: $record->value, pero no entra en el rango de [$min_counter y $max_counter].");
                         throw new Exception("El valor debería estar entre [$min_counter y $max_counter], verifica las ventas registradas.");
                     }
                 }
                 if ($record->record_type->is_five_kg_bag) {
                     $getCurrent5KgBag = Product::getCurrent5KgBag();
                     if ($getCurrent5KgBag != (int)$record->value) {
-                        throw new Exception("Falta registrar venta y/o armado de bolsas, el número de bolsas de 5kg debería ser: " . $getCurrent5KgBag);
+                        logger("El empleado: $user->full_name, quiere cerrar corte de bolsas de 5kg con: $record->value, pero debería ser: " . $getCurrent5KgBag);
+                        throw new Exception("Falta registrar venta y/o armado de bolsas, Contacta al administrador");
                     }
                 }
                 if ($record->record_type->is_three_kg_bag) {
                     $getCurrent3KgBag = Product::getCurrent3KgBag();
                     if ($getCurrent3KgBag != (int)$record->value) {
-                        throw new Exception("Falta registrar venta y/o armado de bolsas, el número de bolsas de 3kg debería ser: " . $getCurrent3KgBag);
+                        logger("El empleado: $user->full_name, quiere cerrar corte de bolsas de 3kg con: $record->value, pero debería ser: " . $getCurrent3KgBag);
+                        throw new Exception("Falta registrar venta y/o armado de bolsas, Contacta al administrador");
                     }
                 }
                 return [
