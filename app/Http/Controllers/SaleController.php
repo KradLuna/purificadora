@@ -134,7 +134,7 @@ class SaleController extends Controller
      */
     public function destroy(Sale $sale)
     {
-        logger("El empleado: " . $sale->user->full_name . ", quiere eliminar: " . $sale->product->name);
+        //logger("El empleado: " . $sale->user->full_name . ", quiere eliminar: " . $sale->product->name);
         $result = $sale->product->reverseStock($sale->amount);
 
         if (!$result['success']) {
@@ -236,6 +236,7 @@ class SaleController extends Controller
          * ventas historicas por hora
          */
         $salesPerHour = Sale::selectRaw('HOUR(created_at) AS hora, SUM(total) AS venta')
+            ->whereBetween('created_at', [now()->subWeeks(9)->startOfDay(), now()]) // quitar este para ver todas    
             ->whereRaw('HOUR(created_at) BETWEEN 10 AND 20')
             ->groupByRaw('HOUR(created_at)')
             ->orderBy('hora')

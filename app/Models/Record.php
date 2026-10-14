@@ -92,6 +92,13 @@ class Record extends Model
                         throw new Exception("Falta registrar venta y/o armado de bolsas, Contacta al administrador");
                     }
                 }
+                if ($record->record_type->is_one_kg_bag) {
+                    $getCurrent1KgBag = Product::getCurrent1KgBag();
+                    if ($getCurrent1KgBag != (int)$record->value) {
+                        logger("El empleado: $user->full_name, quiere cerrar corte de bolsas de 1kg con: $record->value, pero debería ser: " . $getCurrent1KgBag);
+                        throw new Exception("Falta registrar venta y/o armado de bolsas, Contacta al administrador");
+                    }
+                }
                 return [
                     'success' => true,
                     'sale' => $record
@@ -207,11 +214,12 @@ class Record extends Model
         $requirements = [
             RecordType::TYPES[1] => [RecordType::TYPES[0]],
             RecordType::TYPES[2] => [RecordType::TYPES[0]],
-            RecordType::TYPES[3] => [RecordType::TYPES[0], RecordType::TYPES[6], RecordType::TYPES[7]], //necesarios para cerrar turno
+            RecordType::TYPES[3] => [RecordType::TYPES[0], RecordType::TYPES[6], RecordType::TYPES[7], RecordType::TYPES[8]], //necesarios para cerrar turno
             RecordType::TYPES[4] => [RecordType::TYPES[0]],
             RecordType::TYPES[5] => [RecordType::TYPES[0]],
             RecordType::TYPES[6] => [RecordType::TYPES[0]],
             RecordType::TYPES[7] => [RecordType::TYPES[0]],
+            RecordType::TYPES[8] => [RecordType::TYPES[0]],
         ];
         if (isset($requirements[$requiredName])) {
             foreach ($requirements[$requiredName] as $requiredType) {
@@ -337,12 +345,14 @@ class Record extends Model
             RecordType::TYPES[3] => [
                 RecordType::TYPES[0],
                 RecordType::TYPES[6],
-                RecordType::TYPES[7]
+                RecordType::TYPES[7],
+                RecordType::TYPES[8]
             ],
             RecordType::TYPES[4] => [RecordType::TYPES[0]],
             RecordType::TYPES[5] => [RecordType::TYPES[0]],
             RecordType::TYPES[6] => [RecordType::TYPES[0]],
             RecordType::TYPES[7] => [RecordType::TYPES[0]],
+            RecordType::TYPES[8] => [RecordType::TYPES[0]]
         ];
 
         if (!isset($requirements[$requiredName])) {

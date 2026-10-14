@@ -19,7 +19,8 @@ class RecordType extends Model
         'Cloro',
         'PH',
         'Corte Bolsas 3kg',
-        'Corte Bolsas 5kg'
+        'Corte Bolsas 5kg',
+        'Corte Bolsas 1kg'
     ];
 
 
@@ -59,6 +60,16 @@ class RecordType extends Model
     {
         return Attribute::make(
             get: fn() => $this->name == self::TYPES[7] ? true : false,
+        );
+    }
+
+    /**
+     * atributo que valida si ya el nombre corresponde a bolsa1kg
+     */
+    public function isOneKgBag(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => $this->name == self::TYPES[8] ? true : false,
         );
     }
 

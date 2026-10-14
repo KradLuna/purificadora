@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -92,15 +93,20 @@ class HistoricSaleController extends Controller
         $data = $request->validated();
         // ajustamos al ultimo minuto del dia (para saber que las hizo un admins)
         $data['created_at'] = $data['created_at'] . ' 23:59:00';
-        $sale = Sale::create($data);
-        $sale->product->increaseStock($sale->amount);
-        $sale->product->reduceStock($sale->amount);
-        // if (!$result['success']) { //no deberia haber algun error
-        //     return response()->json([
-        //         'success' => false,
-        //         'message' => $result['message'],
-        //     ], 422); // código 422: error de validación
-        // }
+        try {
+            DB::transaction(function () use ($data) {
+                $sale = Sale::create($data);
+                $sale->product->increaseStock($sale->amount);
+                if (!$sale->product->reduceStock($sale->amount)) {
+                    throw new \Exception("Stock insuficiente");
+                }
+            });
+        } catch (\Throwable $e) {
+            logger()->error('Error venta historica, stock insuficiente', [
+                'error' => $e->getMessage(),
+            ]);
+            return redirect()->route('historic-sales.index')->with('fail', $e->getMessage());
+        }
         return view('historic-sales.index');
     }
 
@@ -150,7 +156,7 @@ class HistoricSaleController extends Controller
      */
     public function destroy(Sale $sale)
     {
-        logger("El admin: " . $sale->user->full_name . ", quiere eliminar: " . $sale->product->name);
+        //logger("El admin: " . $sale->user->full_name . ", quiere eliminar: " . $sale->product->name);
         $result = $sale->product->reverseStock($sale->amount);
 
         if (!$result['success']) {

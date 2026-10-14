@@ -465,7 +465,7 @@ class Sale extends Model
         $ventasNetasPorSemana = [];
         foreach ($ultimasSemanas as $semana) {
             $semanaKey = $semana['fecha_inicio']->format('Y-m-d');
-            $parciales = $datosPorSemana[$semanaKey]['Ventas Parciales'] ?? 0;
+            $parciales = $datosPorSemana[$semanaKey]['Llenados y Promos'] ?? 0;
             $garrafones = $datosPorSemana[$semanaKey]['Garrafones'] ?? 0;
             $hielo = $datosPorSemana[$semanaKey]['Hielo'] ?? 0;
             $moto = $datosPorSemana[$semanaKey]['Moto'] ?? 0;
@@ -517,14 +517,19 @@ class Sale extends Model
 
     private static function getGrupoNombre($grupo)
     {
-        return match ($grupo) {
-            '1' => 'Ventas Parciales',
-            '2' => 'Garrafones',
-            '3' => 'Hielo',
-            '4' => 'Moto',
-            default => 'Otros'
-        };
+        return Product::getGrupoNombre($grupo);
     }
+
+    // public static function getGrupoNombre($grupo)
+    // {
+    //     return match ($grupo) {
+    //         '1' => 'Llenado & Promos',
+    //         '2' => 'Garrafones',
+    //         '3' => 'Hielo',
+    //         '4' => 'Moto',
+    //         default => 'Otros'
+    //     };
+    // }
 
     /**
      * RELATIONSHIPS

@@ -1,5 +1,6 @@
 @extends('adminlte::page')
 @php
+    use App\Models\Product;
     $user = auth()->user();
 @endphp
 @section('title', 'Registrar Venta')
@@ -24,28 +25,34 @@
             <i class="fas fa-exclamation-triangle"></i> {{ $errorMsg }}
         </div>
     @endif
-    <div class="row mb-4">
-        @foreach ($products as $product)
-            <div class="col-md-3">
-                <div class="card text-center product-card shadow-lg" data-id="{{ $product->id }}"
-                    data-name="{{ $product->name }}" data-price="{{ $product->price }}" style="cursor: pointer;">
-                    <div class="card-body">
-                        <h5 class="card-title">{{ $product->name }}</h5>
-                        <p class="card-text h4 text-success">
-                            @if ($product->price > 0)
-                                ${{ number_format($product->price, 2) }}
+    {{-- description es numérico, castea a int y usa un valor grande para los nulos: --}}
+    @foreach ($products->sortBy(fn($p) => (int) $p->description ?: PHP_INT_MAX)->groupBy('description') as $description => $group)
+        <h4 class="mt-4 mb-3 text-secondary border-bottom pb-2">
+            {{ Product::getGrupoNombre($description) }}
+        </h4>
+        <div class="row mb-4">
+            @foreach ($group->sortBy('name') as $product)
+                <div class="col-md-3">
+                    <div class="card text-center product-card shadow-lg" data-id="{{ $product->id }}"
+                        data-name="{{ $product->name }}" data-price="{{ $product->price }}" style="cursor: pointer;">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ $product->name }}</h5>
+                            <p class="card-text h4 text-success">
+                                @if ($product->price > 0)
+                                    ${{ number_format($product->price, 2) }}
+                                @endif
+                            </p>
+                            <small class="text-muted">Presiona para vender</small>
+                            @if (isset($product->stock) && $user->isAdmin)
+                                <br>
+                                <small class="text-muted">Existencias ({{ $product->stock }})</small>
                             @endif
-                        </p>
-                        <small class="text-muted">Presiona para vender</small>
-                        @if (isset($product->stock) && $user->isAdmin)
-                            <br>
-                            <small class="text-muted">Existencias ({{ $product->stock }})</small>
-                        @endif
+                        </div>
                     </div>
                 </div>
-            </div>
-        @endforeach
-    </div>
+            @endforeach
+        </div>
+    @endforeach
 
     <!-- Tabla de ventas con DataTables -->
     <div class="card">

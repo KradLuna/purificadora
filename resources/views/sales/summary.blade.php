@@ -234,7 +234,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {{-- Ventas Parciales (Grupo 1) --}}
+                                {{-- Llenados y Promos (Grupo 1) --}}
                                 <tr class="table-active" style="background-color: #e7f3ff;">
                                     <td class="fw-bold text-primary fs-5">
                                         <i class="fas fa-calculator me-1"></i></i> Ventas
@@ -242,7 +242,7 @@
                                     @php $totalParciales = 0; @endphp
                                     @foreach ($semanasFormateadas as $semana)
                                         @php
-                                            $monto = $datosPorSemana[$semana['key']]['Ventas Parciales'] ?? 0;
+                                            $monto = $datosPorSemana[$semana['key']]['Llenados y Promos'] ?? 0;
                                             $totalParciales += $monto;
                                         @endphp
                                         <td class="text-end fw-semibold">${{ number_format($monto, 2) }}</td>
@@ -487,7 +487,7 @@
         <!-- Gráfica 3: Ventas históricas por hora -->
         <div class="col-md-6">
             <div class="card">
-                <div class="card-header bg-info text-white">Ventas históricas por hora</div>
+                <div class="card-header bg-info text-white">Ventas ultimas 9 semanas por hora</div>
                 <div class="card-body" style="overflow-x: auto;">
                     <canvas id="ventasPorHoraChart" style="height: 400px; min-width: 120%; max-width: 120%;"></canvas>
                 </div>
