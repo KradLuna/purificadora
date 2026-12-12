@@ -5,6 +5,8 @@ namespace App\Exceptions;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Spatie\Permission\Exceptions\UnauthorizedException;
 use Throwable;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Illuminate\Session\TokenMismatchException;
 
 class Handler extends ExceptionHandler
 {
@@ -35,6 +37,25 @@ class Handler extends ExceptionHandler
      */
     public function register()
     {
+        // Manejo de errores 419 - Sesión expirada
+        $this->renderable(function (Throwable $e, $request) {
+
+            if (
+                $e instanceof TokenMismatchException ||
+                ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 419)
+            ) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'message' => 'Tu sesión ha expirado.'
+                    ], 419);
+                }
+
+                return redirect()->route('login')
+                    ->with('error', 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.');
+            }
+        });
+
+        // Manejo de permisos Spatie
         $this->renderable(function (UnauthorizedException $e, $request) {
 
             // Si es petición API

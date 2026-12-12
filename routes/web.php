@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 Auth::routes();
 
 Route::get('/', function () {
+
     $user = Auth::user();
 
     if (is_null($user)) {
@@ -38,6 +39,10 @@ Route::get('/', function () {
         return redirect()->route('records.index');
     }
     return redirect()->route('login');
+});
+
+Route::get('/prueba-419', function () {
+    abort(419);
 });
 
 /**

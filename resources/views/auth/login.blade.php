@@ -24,11 +24,23 @@
 @section('auth_header', __('adminlte::adminlte.login_message'))
 
 @section('auth_body')
+    {{-- Mensaje de sesión expirada --}}
+    @if (session('error'))
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle mr-1"></i>
+            {{ session('error') }}
+
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    @endif
     <form action="{{ $loginUrl }}" method="post">
         @csrf
         <div class="input-group mb-3">
             <input type="text" name="phone_number" class="form-control @error('phone_number') is-invalid @enderror"
-                value="{{ old('phone_number') }}" placeholder="phone_number" maxlength="10" minlength="10" required autofocus>
+                value="{{ old('phone_number') }}" placeholder="phone_number" maxlength="10" minlength="10" required
+                autofocus>
 
             <div class="input-group-append">
                 <div class="input-group-text">
@@ -72,7 +84,8 @@
             </div>
 
             <div class="col-5">
-                <button type=submit class="btn btn-block {{ config('adminlte.classes_auth_btn', 'btn-flat btn-primary') }}">
+                <button type=submit
+                    class="btn btn-block {{ config('adminlte.classes_auth_btn', 'btn-flat btn-primary') }}">
                     <span class="fas fa-sign-in-alt"></span>
                     {{ __('adminlte::adminlte.sign_in') }}
                 </button>
@@ -82,7 +95,7 @@
 @stop
 
 @section('auth_footer')
-    @if($passResetUrl)
+    @if ($passResetUrl)
         <p class="my-0">
             <a href="{{ $passResetUrl }}">
                 {{ __('adminlte::adminlte.i_forgot_my_password') }}
